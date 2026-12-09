@@ -1,0 +1,6 @@
+node_modules/
+*.log
+data/db.json
+data/db.json.tmp
+tools/verify-report.json
+.DS_Store

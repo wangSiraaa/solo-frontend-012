@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>修造车间 · 照片对照工位</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div id="app">
+    <header class="topbar">
+      <div class="brand">
+        <svg class="brand-mark" viewBox="0 0 40 40" aria-hidden="true">
+          <rect x="2" y="2" width="36" height="36" rx="8" fill="#1f2937"/>
+          <rect x="8" y="10" width="24" height="16" rx="2" fill="#e5e7eb"/>
+          <circle cx="15" cy="18" r="4" fill="#2563eb"/>
+          <path d="M8 30 L16 22 L22 27 L26 23 L32 30 Z" fill="#16a34a"/>
+          <circle cx="27" cy="14" r="2.4" fill="#fbbf24"/>
+        </svg>
+        <div class="brand-text">
+          <h1>修造车间 · 照片对照工位</h1>
+          <p>接单确认零件身份 → 复看正面 / 细部 / 复验照片 → 签发对照单</p>
+        </div>
+      </div>
+      <div class="topbar-controls">
+        <label class="station-pick">
+          <span>当前工位</span>
+          <select id="station-select" data-testid="station-select" aria-label="切换当前工位"></select>
+        </label>
+        <nav class="tabs" aria-label="主导航">
+          <button type="button" class="tab active" data-view="orders" data-testid="tab-orders">工单列表</button>
+          <button type="button" class="tab" data-view="sheets" data-testid="tab-sheets">
+            对照单 <span class="tab-count" id="sheet-count" data-testid="sheet-count">0</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <!-- 工单列表视图：轻量，不含任何原图请求 -->
+      <section id="view-orders" class="view-panel" data-testid="view-orders">
+        <div class="filter-bar" data-testid="filter-bar">
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" class="search-icon" aria-hidden="true"><path fill="currentColor" d="M10 2a8 8 0 1 0 4.9 14.3l5.4 5.4 1.4-1.4-5.4-5.4A8 8 0 0 0 10 2Zm0 2a6 6 0 1 1 0 12 6 6 0 0 1 0-12Z"/></svg>
+            <input id="filter-search" data-testid="filter-search" type="search"
+                   placeholder="筛选：零件名称 / 图号 / 工单号 / 库位"
+                   autocomplete="off" aria-label="筛选工单">
+          </div>
+          <div class="chips" role="group" aria-label="工单筛选">
+            <button type="button" class="chip active" data-chip="all">全部</button>
+            <button type="button" class="chip" data-chip="pending">待接单</button>
+            <button type="button" class="chip" data-chip="accepted">已接单</button>
+            <button type="button" class="chip" data-chip="signed">已开单</button>
+            <button type="button" class="chip" data-chip="missing">缺细部照</button>
+            <button type="button" class="chip" data-chip="orientation">含方向照</button>
+            <button type="button" class="chip" data-chip="pair">同名相邻</button>
+          </div>
+          <div class="filter-count" id="filter-count" data-testid="filter-count"></div>
+        </div>
+        <div class="list-meta" id="list-meta"></div>
+        <div class="order-list" id="order-list" data-testid="order-list" aria-label="工单列表"></div>
+        <div class="list-empty" id="list-empty" hidden>没有符合筛选条件的工单</div>
+      </section>
+
+      <!-- 对照单列表视图 -->
+      <section id="view-sheets" class="view-panel" hidden data-testid="view-sheets">
+        <div class="sheets-head">
+          <h2>已开具的照片对照单</h2>
+          <p>接单工位与复验工位读取同一套本地记录；已签发单锁定当时的零件与图像身份，补拍产生新版单，旧单仍可读回原图。</p>
+        </div>
+        <div class="sheets-list" id="sheets-list" data-testid="sheets-list"></div>
+        <div class="list-empty" id="sheets-empty" hidden>还没有对照单。在工单列表中接单并核对照片后签发。</div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>本地工位工具 · 数据保存在本机 data/ 目录 · 图像按 SHA-256 内容寻址</span>
+      <span class="footer-dot" id="server-status" data-testid="server-status">连接中…</span>
+    </footer>
+  </div>
+
+  <!-- 照片对照浮层 -->
+  <div id="compare-overlay" class="overlay" hidden data-testid="compare-overlay">
+    <div class="overlay-panel compare-panel" role="dialog" aria-modal="true" aria-label="照片对照">
+      <header class="overlay-head">
+        <button type="button" class="btn btn-ghost" data-action="close-compare" data-testid="compare-close">← 返回列表</button>
+        <div class="overlay-title">
+          <h2 id="cmp-title">照片对照</h2>
+          <div id="cmp-sub" class="overlay-sub"></div>
+        </div>
+        <div class="overlay-head-side" id="cmp-station"></div>
+      </header>
+      <div class="overlay-body" id="compare-body" data-testid="compare-body"></div>
+    </div>
+  </div>
+
+  <!-- 对照单读回浮层 -->
+  <div id="sheet-overlay" class="overlay" hidden data-testid="sheet-overlay">
+    <div class="overlay-panel sheet-panel" role="dialog" aria-modal="true" aria-label="对照单">
+      <header class="overlay-head">
+        <button type="button" class="btn btn-ghost" data-action="close-sheet" data-testid="sheet-close">← 返回对照单列表</button>
+        <div class="overlay-title">
+          <h2>复验照片对照单</h2>
+          <div id="sheet-sub" class="overlay-sub"></div>
+        </div>
+      </header>
+      <div class="overlay-body" id="sheet-body" data-testid="sheet-body"></div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" data-testid="toast-stack" aria-live="polite"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>
